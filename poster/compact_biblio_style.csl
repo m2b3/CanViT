@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0"
+  class="in-text" default-locale="en-US"
+  demote-non-dropping-particle="sort-only"
+  page-range-format="expanded" initialize-with="."
+  delimiter-precedes-last="never">
+
+  <info>
+    <title>Compact Numeric Superscript</title>
+    <id>https://github.com/m2b3/CanViT/poster/compact-numeric-sup</id>
+    <category citation-format="numeric"/>
+    <category field="science"/>
+    <updated>2026-05-01T00:00:00+00:00</updated>
+    <summary>Superscript numeric citations with single-line numbered bibliography entries for posters.</summary>
+  </info>
+
+  <macro name="author">
+    <names variable="author">
+      <name form="short" initialize-with="." delimiter=", " and="text"/>
+      <et-al/>
+    </names>
+  </macro>
+
+  <macro name="year">
+    <date variable="issued"><date-part name="year"/></date>
+  </macro>
+
+  <macro name="container">
+    <choose>
+      <if variable="container-title-short">
+        <text variable="container-title-short" font-style="italic"/>
+      </if>
+      <else>
+        <text variable="container-title" font-style="italic"/>
+      </else>
+    </choose>
+  </macro>
+
+  <macro name="locators">
+    <choose>
+      <if variable="volume">
+        <group delimiter=":">
+          <group delimiter="">
+            <text variable="volume" font-weight="bold"/>
+            <text variable="issue" prefix="(" suffix=")"/>
+          </group>
+          <text variable="page"/>
+        </group>
+      </if>
+      <else>
+        <text variable="page"/>
+      </else>
+    </choose>
+  </macro>
+
+  <citation collapse="citation-number">
+    <sort><key variable="citation-number"/></sort>
+    <layout vertical-align="sup" delimiter=",">
+      <text variable="citation-number"/>
+    </layout>
+  </citation>
+
+  <bibliography hanging-indent="true" et-al-min="3" et-al-use-first="1"
+                entry-spacing="0" line-spacing="1">
+    <sort><key variable="citation-number"/></sort>
+    <layout suffix=".">
+      <group>
+        <text variable="citation-number" suffix=". "/>
+        <choose>
+          <if type="article-journal">
+            <group delimiter=". ">
+              <text macro="author"/>
+              <text variable="title"/>
+              <group delimiter=" ">
+                <text macro="container"/>
+                <text macro="year" prefix="(" suffix=")"/>
+                <text macro="locators"/>
+              </group>
+            </group>
+          </if>
+
+          <else-if type="paper-conference">
+            <group delimiter=". ">
+              <text macro="author"/>
+              <text variable="title"/>
+              <group delimiter=" ">
+                <text macro="container"/>
+                <text macro="year" prefix="(" suffix=")"/>
+              </group>
+            </group>
+          </else-if>
+
+          <else>
+            <group delimiter=". ">
+              <text macro="author"/>
+              <text variable="title"/>
+              <group delimiter=" ">
+                <text macro="container"/>
+                <text macro="year" prefix="(" suffix=")"/>
+                <text macro="locators"/>
+              </group>
+            </group>
+          </else>
+        </choose>
+      </group>
+    </layout>
+  </bibliography>
+</style>

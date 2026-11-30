@@ -1,0 +1,5 @@
+# Compiled PDFs and rendered PNG previews
+dist/
+*.pdf
+*.png
+!assets/**/*.png

@@ -10,8 +10,7 @@ from canvit_paper_exporter import in1k, learned_policies
 from canvit_paper_exporter.ade20k import seg
 from canvit_paper_exporter.core import Figure
 from canvit_paper_exporter.style import (
-    LABEL_SIZE, LEARNED_POLICY_STYLES, LEGEND_SIZE, LINE_ALPHA,
-    POLICY_ORDER, POLICY_STYLES,
+    LEARNED_POLICY_STYLES, PAPER_STYLE, POLICY_ORDER, POLICY_STYLES, PlotStyle,
     bottom_legend_with_headers, inline_top_legend, linestyle_legend_handles, mean_and_ci,
     si_flops_label, two_by_two_figure,
 )
@@ -56,29 +55,32 @@ def _ade20k_policy_axis(ax: Axes, highest: float, panel: str) -> None:
     ax.yaxis.set_minor_locator(NullLocator())
 
 
-def _panel_frontier(ax: Axes, ade20k: dict) -> None:
+def draw_frontier(
+    ax: Axes, ade20k: dict, *, style: PlotStyle = PAPER_STYLE,
+) -> None:
     drawn = 0
     for entry in ade20k["policy_curves"]:
         if entry["policy"] not in FRONTIER_POLICIES:
             continue
         if (entry["scene_size"], entry["canvas_grid"]) not in PAPER_CONFIGS:
             continue
-        style = POLICY_STYLES[entry["policy"]]
+        pstyle = POLICY_STYLES[entry["policy"]]
         pts = entry["per_timestep"]
         flops = np.array([p["cum_gflops"] for p in pts]) * 1e9
-        mean_and_ci(ax, flops, pts, n_runs=entry["n_runs"], color=style["color"],
-                    linestyle=GRID_LINESTYLE[entry["canvas_grid"]], alpha=LINE_ALPHA)
+        mean_and_ci(ax, flops, pts, n_runs=entry["n_runs"], color=pstyle["color"],
+                    linestyle=GRID_LINESTYLE[entry["canvas_grid"]], alpha=style.line_alpha, style=style)
         drawn += 1
     log.info("panel A: %d CanViT curves", drawn)
 
     # A legend entry per baseline name: AdaGlimpse's two glimpse counts share one.
     seen_labels: set[str] = set()
     baseline_handles = []
+    marker_size = BASELINE_MARKER_SIZE * style.marker_scale
     for b in ade20k["baselines"]:
-        style = BASELINE_STYLES[b["name"]]
+        bstyle = BASELINE_STYLES[b["name"]]
         handle = ax.scatter(
             [b["gflops"] * 1e9], [b["miou_pct"]],
-            marker=style["marker"], s=BASELINE_MARKER_SIZE, color=style["color"],
+            marker=bstyle["marker"], s=marker_size, color=bstyle["color"],
             zorder=5,
             label=b["name"] if b["name"] not in seen_labels else None,
         )
@@ -88,74 +90,79 @@ def _panel_frontier(ax: Axes, ade20k: dict) -> None:
     log.info("panel A: %d baseline markers, %d distinct legend entries",
              len(ade20k["baselines"]), len(baseline_handles))
 
-    ax.set_xlabel("Cumulative FLOPs", fontsize=LABEL_SIZE)
-    ax.set_ylabel("ADE20K mIoU", fontsize=LABEL_SIZE)
+    ax.set_xlabel("Cumulative FLOPs", fontsize=style.label_size)
+    ax.set_ylabel("ADE20K mIoU", fontsize=style.label_size)
     ax.set_ylim(bottom=0)
     ax.set_xlim(left=0, right=ax.get_xlim()[1] * 1.15)
     ax.xaxis.set_major_formatter(FuncFormatter(si_flops_label))
 
-    inline_top_legend(ax, linestyle_legend_handles(GRID_LINESTYLE, GRID_LABEL))
+    inline_top_legend(ax, linestyle_legend_handles(GRID_LINESTYLE, GRID_LABEL, style=style), style=style)
     bl = ax.legend(
-        handles=baseline_handles, fontsize=LEGEND_SIZE,
+        handles=baseline_handles, fontsize=style.legend_size,
         loc="lower right", ncol=1, frameon=True,
         handletextpad=0.4, borderpad=0.45, markerscale=0.9,
     )
     ax.add_artist(bl)
 
 
-def _panel_ade20k_policies(ax: Axes, ade20k: dict) -> None:
+def draw_ade20k_policies(
+    ax: Axes, ade20k: dict, *, style: PlotStyle = PAPER_STYLE,
+) -> None:
     max_t = 0
     drawn = 0
     for entry in ade20k["policy_curves"]:
         if (entry["scene_size"], entry["canvas_grid"]) not in PAPER_CONFIGS:
             continue
-        style = POLICY_STYLES[entry["policy"]]
+        pstyle = POLICY_STYLES[entry["policy"]]
         pts = entry["per_timestep"]
         T = len(pts)
         max_t = max(max_t, T)
-        mean_and_ci(ax, np.arange(T), pts, n_runs=entry["n_runs"], color=style["color"],
-                    linestyle=GRID_LINESTYLE[entry["canvas_grid"]], alpha=LINE_ALPHA)
+        mean_and_ci(ax, np.arange(T), pts, n_runs=entry["n_runs"], color=pstyle["color"],
+                    linestyle=GRID_LINESTYLE[entry["canvas_grid"]], alpha=style.line_alpha, style=style)
         drawn += 1
     log.info("panel B: %d curves across %d timesteps", drawn, max_t)
 
-    ax.set_xlabel("Timestep $t$", fontsize=LABEL_SIZE)
-    ax.set_ylabel("ADE20K mIoU", fontsize=LABEL_SIZE)
+    ax.set_xlabel("Timestep $t$", fontsize=style.label_size)
+    ax.set_ylabel("ADE20K mIoU", fontsize=style.label_size)
     highest = max(p["ci_hi"] for e in ade20k["policy_curves"] if (e["scene_size"], e["canvas_grid"]) in PAPER_CONFIGS
                   for p in e["per_timestep"]) * 100
     _ade20k_policy_axis(ax, highest, "B")
     ax.set_xticks(np.arange(0, max_t, step=5))
 
-    inline_top_legend(ax, linestyle_legend_handles(GRID_LINESTYLE, GRID_LABEL))
+    inline_top_legend(ax, linestyle_legend_handles(GRID_LINESTYLE, GRID_LABEL, style=style), style=style)
 
 
-def _plot_in1k_mode(ax: Axes, data: dict, linestyle: str, mode_name: str) -> None:
+def _plot_in1k_mode(ax: Axes, data: dict, linestyle: str, mode_name: str, *, style: PlotStyle) -> None:
     drawn = 0
     for entry in data["configs"]:
-        style = POLICY_STYLES[entry["policy"]]
+        pstyle = POLICY_STYLES[entry["policy"]]
         pts = entry["per_timestep"]
-        mean_and_ci(ax, np.arange(len(pts)), pts, n_runs=entry["n_runs"], color=style["color"],
-                    linestyle=linestyle, alpha=LINE_ALPHA)
+        mean_and_ci(ax, np.arange(len(pts)), pts, n_runs=entry["n_runs"], color=pstyle["color"],
+                    linestyle=linestyle, alpha=style.line_alpha, style=style)
         drawn += 1
     log.info("panel C [%s]: %d curves", mode_name, drawn)
 
 
-def _panel_in1k(ax: Axes, frozen: dict, finetuned: dict) -> None:
-    _plot_in1k_mode(ax, frozen, MODE_LINESTYLE["frozen"], "frozen")
-    _plot_in1k_mode(ax, finetuned, MODE_LINESTYLE["finetuned"], "finetuned")
+def draw_in1k(
+    ax: Axes, frozen: dict, finetuned: dict, *, style: PlotStyle = PAPER_STYLE,
+) -> None:
+    _plot_in1k_mode(ax, frozen, MODE_LINESTYLE["frozen"], "frozen", style=style)
+    _plot_in1k_mode(ax, finetuned, MODE_LINESTYLE["finetuned"], "finetuned", style=style)
 
-    ax.set_xlabel("Timestep $t$", fontsize=LABEL_SIZE)
-    ax.set_ylabel("Top-1 accuracy", fontsize=LABEL_SIZE)
+    ax.set_xlabel("Timestep $t$", fontsize=style.label_size)
+    ax.set_ylabel("Top-1 accuracy", fontsize=style.label_size)
     ax.set_ylim(bottom=74, top=87)
     ax.set_yticks([75, 80, 85])
 
     Ts = [len(c["per_timestep"]) for c in [*frozen["configs"], *finetuned["configs"]]]
     ax.set_xticks(np.arange(0, max(Ts), step=5))
 
-    inline_top_legend(ax, linestyle_legend_handles(MODE_LINESTYLE, MODE_LABEL))
+    inline_top_legend(ax, linestyle_legend_handles(MODE_LINESTYLE, MODE_LABEL, style=style), style=style)
 
 
-
-def _panel_learned(ax: Axes, ade20k: dict, learned: dict) -> None:
+def draw_learned(
+    ax: Axes, ade20k: dict, learned: dict, *, style: PlotStyle = PAPER_STYLE,
+) -> None:
     """Panel B's 64² curves over the learned policies' episodes, every non-learned policy drawn from the same results as
     panel B (dashed), then the learned policies (solid)."""
     recipe = learned["recipe"]
@@ -175,23 +182,32 @@ def _panel_learned(ax: Axes, ade20k: dict, learned: dict) -> None:
         )
         assert same, f"{c['policy']}: the learned-policy dataset's curve differs from panel B's"
     timesteps = np.arange(num_glimpses)
+    dot_size = 2.5 * style.marker_scale
     for policy in POLICY_ORDER:
         c = non_learned[policy]
         mean_and_ci(ax, timesteps, c["per_timestep"][:num_glimpses], n_runs=c["n_runs"],
-                    color=POLICY_STYLES[policy]["color"], alpha=LINE_ALPHA, marker="o", markersize=2.5,
-                    linestyle=KIND_LINESTYLE["non_learned"])
+                    color=POLICY_STYLES[policy]["color"], alpha=style.line_alpha, marker="o", markersize=dot_size,
+                    linestyle=KIND_LINESTYLE["non_learned"], style=style)
     plotted = [c for c in learned["learned"] if c["selection"] == learned_policies.PLOTTED_SELECTION]
     for c in plotted:
         mean_and_ci(ax, timesteps, c["per_timestep"], n_runs=len(c["seeds"]),
-                    color=LEARNED_POLICY_STYLES[c["objective"]]["color"], alpha=LINE_ALPHA, marker="o", markersize=2.5,
-                    linestyle=KIND_LINESTYLE["learned"])
+                    color=LEARNED_POLICY_STYLES[c["objective"]]["color"], alpha=style.line_alpha, marker="o",
+                    markersize=dot_size, linestyle=KIND_LINESTYLE["learned"], style=style)
     highest = max(p["ci_hi"] for c in [*plotted, *non_learned.values()] for p in c["per_timestep"][:num_glimpses]) * 100
     _ade20k_policy_axis(ax, highest, "D")
     ax.set_xticks(timesteps)
     ax.xaxis.set_minor_locator(NullLocator())  # timesteps are whole glimpses
-    ax.set_xlabel("Timestep $t$", fontsize=LABEL_SIZE)
-    ax.set_ylabel("ADE20K mIoU", fontsize=LABEL_SIZE)
-    inline_top_legend(ax, linestyle_legend_handles(KIND_LINESTYLE, KIND_LABEL))
+    ax.set_xlabel("Timestep $t$", fontsize=style.label_size)
+    ax.set_ylabel("ADE20K mIoU", fontsize=style.label_size)
+    inline_top_legend(ax, linestyle_legend_handles(KIND_LINESTYLE, KIND_LABEL, style=style), style=style)
+
+
+def add_policy_legend(fig: MplFigure, *, rows: bool = True, style: PlotStyle = PAPER_STYLE) -> None:
+    """Shared bottom legend listing every non-learned and learned viewing policy."""
+    bottom_legend_with_headers(fig, [
+        ("Non-learned policy:", [(POLICY_STYLES[p]["color"], POLICY_STYLES[p]["label"], "-") for p in POLICY_ORDER]),
+        ("Learned policy:", [(s["color"], s["label"], "-") for s in LEARNED_POLICY_STYLES.values()]),
+    ], rows=rows, style=style)
 
 
 def plot(ade20k: dict, frozen: dict, finetuned: dict, learned: dict) -> MplFigure:
@@ -201,15 +217,11 @@ def plot(ade20k: dict, frozen: dict, finetuned: dict, learned: dict) -> MplFigur
              len(finetuned["configs"]))
 
     fig, axs = two_by_two_figure()
-    _panel_frontier(axs[0], ade20k)
-    _panel_ade20k_policies(axs[1], ade20k)
-    _panel_in1k(axs[2], frozen, finetuned)
-    _panel_learned(axs[3], ade20k, learned)
-
-    bottom_legend_with_headers(fig, [
-        ("Non-learned policy:", [(POLICY_STYLES[p]["color"], POLICY_STYLES[p]["label"], "-") for p in POLICY_ORDER]),
-        ("Learned policy:", [(s["color"], s["label"], "-") for s in LEARNED_POLICY_STYLES.values()]),
-    ], rows=True)
+    draw_frontier(axs[0], ade20k)
+    draw_ade20k_policies(axs[1], ade20k)
+    draw_in1k(axs[2], frozen, finetuned)
+    draw_learned(axs[3], ade20k, learned)
+    add_policy_legend(fig)
     return fig
 
 

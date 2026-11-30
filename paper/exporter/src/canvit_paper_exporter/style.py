@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 import matplotlib as mpl
 import matplotlib.lines as mlines
 import numpy as np
@@ -71,34 +73,70 @@ ABC_SIZE = 12
 ABC_WEIGHT = "bold"
 
 
-def mean_and_ci(ax, x, per_timestep: list[dict], *, n_runs: int, color: str, zorder: float = 2, **line) -> None:
+@dataclass(frozen=True)
+class PlotStyle:
+    """Visual parameters for figure primitives; the default reproduces the paper's figures identically."""
+    label_size: float = LABEL_SIZE
+    tick_size: float = TICK_SIZE
+    legend_size: float = LEGEND_SIZE
+    title_size: float = LABEL_SIZE
+    line_width: float = LINE_WIDTH
+    line_alpha: float = LINE_ALPHA
+    ci_alpha: float = CI_ALPHA
+    abc_x: float = ABC_X
+    abc_y: float = ABC_Y
+    abc_size: float = ABC_SIZE
+    abc_weight: str = ABC_WEIGHT
+    abc_prefix: str = ""
+    legend_space: float = 3.25
+    marker_scale: float = 1.0
+    inline_legend_offset: float = -0.5
+
+
+PAPER_STYLE = PlotStyle()
+
+
+def mean_and_ci(
+    ax, x, per_timestep: list[dict], *, n_runs: int, color: str,
+    zorder: float = 2, style: PlotStyle = PAPER_STYLE, **line,
+) -> None:
     """A curve of fractions, drawn as percentages, and its CI band one layer below when there are runs to resample."""
     mean, lo, hi = (np.array([p[k] for p in per_timestep]) * 100 for k in ("mean", "ci_lo", "ci_hi"))
-    ax.plot(x, mean, color=color, linewidth=LINE_WIDTH, zorder=zorder, **line)
+    ax.plot(x, mean, color=color, linewidth=style.line_width, zorder=zorder, **line)
     if n_runs >= 2:
-        ax.fill_between(x, lo, hi, color=color, alpha=CI_ALPHA, zorder=zorder - 1)
+        ax.fill_between(x, lo, hi, color=color, alpha=style.ci_alpha, zorder=zorder - 1)
 
 
-def add_abc_labels(axs, *, y: float = ABC_Y) -> None:
+def add_abc_labels(axs, *, y: float | None = None, style: PlotStyle = PAPER_STYLE) -> None:
+    y_pos = style.abc_y if y is None else y
     for i, ax in enumerate(axs):
-        ax.text(ABC_X, y, chr(ord("A") + i),
+        ax.text(style.abc_x, y_pos, f"{style.abc_prefix}{chr(ord('A') + i)}",
                 transform=ax.transAxes,
-                fontsize=ABC_SIZE, fontweight=ABC_WEIGHT,
+                fontsize=style.abc_size, fontweight=style.abc_weight,
                 ha="right", va="bottom")
 
 
-def three_panel_figure():
-    """3-panel full-width figure. Panel labels live outside the axes (left of the y-axis label)."""
+def panel_grid(
+    nrows: int, ncols: int, *, figwidth: float, refaspect: float,
+    abc_y: float | None = None, style: PlotStyle = PAPER_STYLE, **subplot_kwargs,
+):
+    """Multi-panel figure with shared tick formatting and A/B/C... panel labels."""
     fig, axs = uplt.subplots(
-        ncols=3, figwidth=FIGWIDTH, refaspect=REFASPECT,
+        nrows=nrows, ncols=ncols, figwidth=figwidth, refaspect=refaspect,
         sharex=False, sharey=False,
         abc=False,
+        **subplot_kwargs,
     )
     for ax in axs:
-        ax.tick_params(labelsize=TICK_SIZE)
+        ax.tick_params(labelsize=style.tick_size)
         ax.grid(False)
-    add_abc_labels(axs)
+    add_abc_labels(axs, y=abc_y, style=style)
     return fig, axs
+
+
+def three_panel_figure(*, figwidth: float = FIGWIDTH, refaspect: float = REFASPECT, style: PlotStyle = PAPER_STYLE):
+    """3-panel full-width figure. Panel labels live outside the axes (left of the y-axis label)."""
+    return panel_grid(1, 3, figwidth=figwidth, refaspect=refaspect, style=style)
 
 
 # Panels wider than tall in the 2×2: square ones at full width made the figure about 6.2 in tall.
@@ -107,18 +145,11 @@ TWO_BY_TWO_REFASPECT = 1.6
 TWO_BY_TWO_ABC_Y = 1.0
 
 
-def two_by_two_figure():
+def two_by_two_figure(
+    *, figwidth: float = FIGWIDTH, refaspect: float = TWO_BY_TWO_REFASPECT, style: PlotStyle = PAPER_STYLE,
+):
     """2×2 full-width figure, labelled A–D in reading order."""
-    fig, axs = uplt.subplots(
-        nrows=2, ncols=2, figwidth=FIGWIDTH, refaspect=TWO_BY_TWO_REFASPECT,
-        sharex=False, sharey=False,
-        abc=False,
-    )
-    for ax in axs:
-        ax.tick_params(labelsize=TICK_SIZE)
-        ax.grid(False)
-    add_abc_labels(axs, y=TWO_BY_TWO_ABC_Y)
-    return fig, axs
+    return panel_grid(2, 2, figwidth=figwidth, refaspect=refaspect, abc_y=TWO_BY_TWO_ABC_Y, style=style)
 
 
 class _HeaderHandler(HandlerBase):
@@ -129,16 +160,19 @@ class _HeaderHandler(HandlerBase):
         return [r]
 
 
-def bottom_legend_with_header(fig: MplFigure, *, header: str, entries: list[tuple[str, str]]) -> None:
+def bottom_legend_with_header(
+    fig: MplFigure, *, header: str, entries: list[tuple[str, str]], style: PlotStyle = PAPER_STYLE,
+) -> None:
     """Bottom-of-figure horizontal legend: one bold header followed by color swatches.
 
     `entries` is a list of (color, label) pairs.
     """
-    bottom_legend_with_headers(fig, [(header, [(color, label, "-") for color, label in entries])])
+    bottom_legend_with_headers(fig, [(header, [(color, label, "-") for color, label in entries])], style=style)
 
 
 def bottom_legend_with_headers(
-    fig: MplFigure, groups: list[tuple[str, list[tuple[str, str, str]]]], *, rows: bool = False,
+    fig: MplFigure, groups: list[tuple[str, list[tuple[str, str, str]]]], *,
+    rows: bool = False, style: PlotStyle = PAPER_STYLE,
 ) -> None:
     """Bottom-of-figure legend: for each group, a bold header followed by its swatches, all on one line, or with
     `rows`, one line per group, columns aligned.
@@ -148,7 +182,7 @@ def bottom_legend_with_headers(
     headers = [mlines.Line2D([], [], linewidth=0, markersize=0, label=header) for header, _ in groups]
     lines = [
         [header_handle, *(
-            mlines.Line2D([], [], color=color, linewidth=LINE_WIDTH, linestyle=linestyle, label=label)
+            mlines.Line2D([], [], color=color, linewidth=style.line_width, linestyle=linestyle, label=label)
             for color, label, linestyle in entries
         )]
         for header_handle, (_, entries) in zip(headers, groups, strict=True)
@@ -167,8 +201,8 @@ def bottom_legend_with_headers(
     # ultraplot's loc="b" is the bottom; `space` is in em-widths, and a negative one overlaps the x tick labels.
     leg = fig.legend(
         handles=handles,
-        loc="b", ncols=ncols, space=3.25,
-        fontsize=LEGEND_SIZE, frame=True, edgecolor="0.8", facecolor="white",
+        loc="b", ncols=ncols, space=style.legend_space,
+        fontsize=style.legend_size, frame=True, edgecolor="0.8", facecolor="white",
         handlelength=1.5, handletextpad=0.4,
         handler_map={h: _HeaderHandler() for h in [*headers, *blanks]},
     )
@@ -178,21 +212,22 @@ def bottom_legend_with_headers(
             text.set_fontweight("bold")
 
 
-def inline_top_legend(ax, handles) -> None:
+def inline_top_legend(ax, handles, *, style: PlotStyle = PAPER_STYLE) -> None:
     """Small above-axes key for linestyle disambiguation: its entries side by side from the axes' left edge."""
     ax.legend(
         handles=handles, ncol=len(handles),
         loc="lower left", bbox_to_anchor=(0.0, 1.0),
-        fontsize=LEGEND_SIZE - 0.5, frameon=False,
+        fontsize=style.legend_size + style.inline_legend_offset, frameon=False,
         handlelength=1.4, handletextpad=0.3, borderpad=0.2,
         columnspacing=1.2, borderaxespad=0.0,
     )
 
 
-def linestyle_legend_handles(mapping: dict, labels: dict) -> list:
+def linestyle_legend_handles(mapping: dict, labels: dict, *, style: PlotStyle = PAPER_STYLE) -> list:
     """Neutral-gray line handles for linestyle disambiguation legends."""
     return [
-        mlines.Line2D([], [], color="gray", linewidth=LINE_WIDTH, linestyle=_LEGEND_DASHES.get(ls, ls), label=labels[k])
+        mlines.Line2D([], [], color="gray", linewidth=style.line_width,
+                      linestyle=_LEGEND_DASHES.get(ls, ls), label=labels[k])
         for k, ls in mapping.items()
     ]
 

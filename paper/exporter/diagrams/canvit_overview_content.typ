@@ -11,7 +11,7 @@
 )
 #let arrow(paint, thickness: 0.5pt, width: 800%) = tiptoe.straight.with(length: 6pt, width: width, stroke: (thickness: thickness, paint: paint))
 #let arrow_line_thickness = 0.5pt
-#let panel-label(letter) = text(font: default_font, size: 12pt, weight: "bold")[#letter]
+#let panel-label(letter, size: 12pt) = text(font: default_font, size: size, weight: "bold")[#letter]
 
 // SCENE HELPERS
 #let compute_centers(glimpses, p-width, p-height) = {
@@ -240,19 +240,25 @@
 
 // The viewpoints come from the metadata.json that canvit_overview.py writes beside its images.
 #let _overview_scene = "Places365_IMG_9600"
-#let _overview_meta = json("outputs/canvit_overview/" + _overview_scene + "/metadata.json")
 
 // DIAGRAM
 #let canvit-overview-diagram(
   scene-path: "outputs/canvit_overview/" + _overview_scene + "/scene.jpg",
   img-dir: "outputs/canvit_overview/" + _overview_scene + "/",
-  coords-list: _overview_meta.glimpse_coords,
+  coords-list: none,
   glimpse-width: 1.8cm,
   shown: none,
   panel-labels: true,
+  panel-prefix: "",
+  panel-label-size: 12pt,
   first-index: 0,
   time-label: "t",
 ) = {
+  let coords-list = if coords-list == none {
+    json("outputs/canvit_overview/" + _overview_scene + "/metadata.json").glimpse_coords
+  } else {
+    coords-list
+  }
   let n = coords-list.len()
   let shown = if shown == none { n } else { shown }
   let glimpse_coords = parse-coords(coords-list)
@@ -274,10 +280,11 @@
     let gutter = 2em
     let col1-width = (available-width - gutter) * (1 / 2.5)
     let col2-x = col1-width + gutter
+    let b-dx = if panel-prefix == "" { col2-x - 0.07cm } else { col2-x - 0.16cm }
     block(width: available-width)[
       #if panel-labels {
-        place(top + left, dx: 0.02cm, dy: label-dy, panel-label("A"))
-        place(top + left, dx: col2-x - 0.07cm, dy: label-dy, panel-label("B"))
+        place(top + left, dx: 0.02cm, dy: label-dy, panel-label(panel-prefix + "A", size: panel-label-size))
+        place(top + left, dx: b-dx, dy: label-dy, panel-label(panel-prefix + "B", size: panel-label-size))
       }
       #grid(
         columns: (1fr, 1.5fr),

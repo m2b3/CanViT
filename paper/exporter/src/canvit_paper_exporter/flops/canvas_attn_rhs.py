@@ -31,7 +31,7 @@ from canvit_paper_exporter.core import Figure
 from canvit_paper_exporter.flops.canvit import CANVIT_B, read_write_pair_flops, segmentation_glimpse_flops
 from canvit_paper_exporter.flops.dinov3 import dinov3_segmentation_flops
 from canvit_paper_exporter.style import (
-    FIGWIDTH, LABEL_SIZE, LEGEND_SIZE, LINE_WIDTH, TICK_SIZE, si_flops_label,
+    FIGWIDTH, PAPER_STYLE, PlotStyle, si_flops_label,
 )
 
 
@@ -42,8 +42,6 @@ T_LATE = 20   # full rollout      (T = 21)
 NEUTRAL = "0.15"
 LS_DV3 = "--"
 LS_CV = "-"
-LW_THICK = LINE_WIDTH * 1.6
-LW_THIN = LINE_WIDTH * 0.7
 
 # Drop the "DINOv3 " prefix in panel B: the dashed line style alone encodes
 # the model family, and at this column width the prefix dominates the label.
@@ -71,70 +69,94 @@ def _dinov3(name: str, grid: int) -> int:
     return dinov3_segmentation_flops(name, input_size_px=grid * DINOV3_PATCH_SIZE)
 
 
-def _panel_B(ax) -> None:
+def draw_total_flops(
+    ax,
+    *,
+    style: PlotStyle = PAPER_STYLE,
+    show_xlabel: bool = False,
+    legend_size: float | None = None,
+    legend_columnspacing: float = 0.6,
+    box_aspect: float | None = 1.0,
+) -> None:
+    """Draw Panel B: total FLOPs vs. output patch grid for ViT-B/S and CanViT-B."""
+    lw_thick = style.line_width * 1.6
+    lw_thin = style.line_width * 0.7
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     grids = list(range(SPATIAL_GRIDS[0], SPATIAL_GRIDS[-1] + 1))
     x = [g ** 2 for g in grids]
     ax.plot(x, [_dinov3("DINOv3 ViT-B/16", g) for g in grids],
-            color=NEUTRAL, ls=LS_DV3, lw=LW_THICK)
+            color=NEUTRAL, ls=LS_DV3, lw=lw_thick)
     ax.plot(x, [_dinov3("DINOv3 ViT-S/16", g) for g in grids],
-            color=NEUTRAL, ls=LS_DV3, lw=LW_THIN)
+            color=NEUTRAL, ls=LS_DV3, lw=lw_thin)
     ax.plot(x, [_canvit_forward(g) * (T_LATE + 1) for g in grids],
-            color=NEUTRAL, ls=LS_CV, lw=LW_THICK)
+            color=NEUTRAL, ls=LS_CV, lw=lw_thick)
     ax.plot(x, [_canvit_forward(g) * (T_EARLY + 1) for g in grids],
-            color=NEUTRAL, ls=LS_CV, lw=LW_THIN)
+            color=NEUTRAL, ls=LS_CV, lw=lw_thin)
     ax.set_xscale("log", base=2)
     ax.set_xticks([g ** 2 for g in SPATIAL_GRIDS])
-    ax.set_xticklabels([rf"${g}^2$" for g in SPATIAL_GRIDS], fontsize=TICK_SIZE)
-    ax.tick_params(axis="y", labelsize=TICK_SIZE)
+    ax.set_xticklabels([rf"${g}^2$" for g in SPATIAL_GRIDS], fontsize=style.tick_size)
+    ax.tick_params(axis="y", labelsize=style.tick_size)
     ax.set_yscale("log")
     ax.yaxis.set_major_formatter(FuncFormatter(si_flops_label))
-    # No x label: panel C sits directly below and covers it; C's "Scene/canvas patches" names both axes.
-    ax.set_ylabel("Total FLOPs", fontsize=LABEL_SIZE)
+    if show_xlabel:
+        ax.set_xlabel("Scene/canvas patches", fontsize=style.label_size)
+    ax.set_ylabel("Total FLOPs", fontsize=style.label_size)
     dv3 = "DINOv3 " if DINOV3_PREFIX else ""
     handles = [
-        mlines.Line2D([], [], color=NEUTRAL, lw=LW_THICK, ls=LS_DV3, label=f"{dv3}ViT-B"),
-        mlines.Line2D([], [], color=NEUTRAL, lw=LW_THIN,  ls=LS_DV3, label=f"{dv3}ViT-S"),
-        mlines.Line2D([], [], color=NEUTRAL, lw=LW_THICK, ls=LS_CV,  label=rf"CanViT-B ($T={T_LATE + 1}$)"),
-        mlines.Line2D([], [], color=NEUTRAL, lw=LW_THIN,  ls=LS_CV,  label=rf"CanViT-B ($T={T_EARLY + 1}$)"),
+        mlines.Line2D([], [], color=NEUTRAL, lw=lw_thick, ls=LS_DV3, label=f"{dv3}ViT-B"),
+        mlines.Line2D([], [], color=NEUTRAL, lw=lw_thin,  ls=LS_DV3, label=f"{dv3}ViT-S"),
+        mlines.Line2D([], [], color=NEUTRAL, lw=lw_thick, ls=LS_CV,  label=rf"CanViT-B ($T={T_LATE + 1}$)"),
+        mlines.Line2D([], [], color=NEUTRAL, lw=lw_thin,  ls=LS_CV,  label=rf"CanViT-B ($T={T_EARLY + 1}$)"),
     ]
-    # One point below LEGEND_SIZE: at the full size the two-column legend is wider than the figure.
+    # Paper default is one point below LEGEND_SIZE so the two-column legend fits inside 3/8 width.
+    leg_sz = (style.legend_size - 1) if legend_size is None else legend_size
     ax.legend(handles=handles,
-              fontsize=LEGEND_SIZE - 1, ncol=2,
+              fontsize=leg_sz, ncol=2,
               frameon=True, framealpha=0.9, edgecolor="lightgray",
               loc="lower center", bbox_to_anchor=(0.5, 1.02),
-              handlelength=2.6, handletextpad=0.4, columnspacing=0.6, borderpad=0.25)
-    ax.set_box_aspect(1.0)
+              handlelength=2.6, handletextpad=0.4, columnspacing=legend_columnspacing, borderpad=0.25)
+    if box_aspect is not None:
+        ax.set_box_aspect(box_aspect)
 
 
-def _panel_C(ax) -> None:
+def draw_flop_ratio(
+    ax,
+    *,
+    style: PlotStyle = PAPER_STYLE,
+    legend_size: float | None = None,
+    box_aspect: float | None = 1.0,
+) -> None:
+    """Draw Panel C: FLOP ratio (full / asymmetric) per Canvas Attention Read-Write pair."""
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
+    ms = 3.0 * style.marker_scale
     for lg in GLIMPSE_GRIDS:
         ratios = [_rw_pair_flops(lg, cg, full_proj=True)
                   / _rw_pair_flops(lg, cg, full_proj=False) for cg in CANVAS_GRIDS]
-        ax.plot(CANVAS_GRIDS, ratios, marker="o", markersize=3,
-                linewidth=LINE_WIDTH * 0.8, color=GLIMPSE_COLORS[lg])
-    ax.set_xlabel("Scene/canvas patches", fontsize=LABEL_SIZE)
-    ax.set_ylabel("FLOP ratio\n(full / asym.)", fontsize=LABEL_SIZE)
+        ax.plot(CANVAS_GRIDS, ratios, marker="o", markersize=ms,
+                linewidth=style.line_width * 0.8, color=GLIMPSE_COLORS[lg])
+    ax.set_xlabel("Scene/canvas patches", fontsize=style.label_size)
+    ax.set_ylabel("FLOP ratio\n(full / asym.)", fontsize=style.label_size)
     ax.set_xscale("log", base=2)
     ax.set_xticks(CANVAS_GRIDS)
-    ax.set_xticklabels([rf"${g}^2$" for g in CANVAS_GRIDS], fontsize=TICK_SIZE)
-    ax.tick_params(axis="y", labelsize=TICK_SIZE)
-    handles = [mlines.Line2D([], [], ls="", marker="o", markersize=4,
+    ax.set_xticklabels([rf"${g}^2$" for g in CANVAS_GRIDS], fontsize=style.tick_size)
+    ax.tick_params(axis="y", labelsize=style.tick_size)
+    handles = [mlines.Line2D([], [], ls="", marker="o", markersize=4.0 * style.marker_scale,
                              color=GLIMPSE_COLORS[lg],
                              label=rf"${lg}^2$")
                for lg in GLIMPSE_GRIDS]
+    leg_sz = (style.legend_size - 0.5) if legend_size is None else legend_size
     leg = ax.legend(handles=handles,
-              fontsize=LEGEND_SIZE - 0.5, ncol=1,
-              title="Glimpse patches",
-              title_fontproperties={"weight": "bold", "size": LEGEND_SIZE - 0.5},
-              frameon=False,
-              loc="upper left",
-              handletextpad=0.2, borderpad=0, borderaxespad=0.4)
+                    fontsize=leg_sz, ncol=1,
+                    title="Glimpse patches",
+                    title_fontproperties={"weight": "bold", "size": leg_sz},
+                    frameon=False,
+                    loc="upper left",
+                    handletextpad=0.2, borderpad=0, borderaxespad=0.4)
     leg._legend_box.align = "left"
-    ax.set_box_aspect(1.0)
+    if box_aspect is not None:
+        ax.set_box_aspect(box_aspect)
 
 
 def plot() -> MplFigure:
@@ -142,8 +164,8 @@ def plot() -> MplFigure:
     h = 2.73
     fig, (ax_B, ax_C) = plt.subplots(2, 1, figsize=(w, h))
     fig.subplots_adjust(left=0.32, right=0.97, top=0.97, bottom=0.10, hspace=0.20)
-    _panel_B(ax_B)
-    _panel_C(ax_C)
+    draw_total_flops(ax_B)
+    draw_flop_ratio(ax_C)
     # Axes-relative letters track each panel as set_box_aspect(1.0) reshapes
     # the axes box.
     for ax, letter in [(ax_B, "B"), (ax_C, "C")]:

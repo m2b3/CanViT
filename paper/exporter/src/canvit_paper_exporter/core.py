@@ -98,18 +98,34 @@ def _check_fonts(pdf: Path) -> None:
     assert fonts and not other, f"{pdf.name}: fonts {other or 'none'} besides {FIGURE_FONT}"
 
 
+def save_figure(
+    mpl_fig: MplFigure,
+    *,
+    pdf: Path,
+    svg: Path | None = None,
+    png: Path | None = None,
+    png_dpi: int = 200,
+) -> None:
+    """Save a matplotlib figure with deterministic metadata and verify embedded PDF fonts."""
+    for out in (pdf, svg, png):
+        if out is not None:
+            out.parent.mkdir(parents=True, exist_ok=True)
+    if svg is not None:
+        mpl_fig.savefig(svg, bbox_inches="tight", pad_inches=0, metadata={"Date": None})
+    mpl_fig.savefig(pdf, bbox_inches="tight", pad_inches=0, metadata={"CreationDate": None})
+    if png is not None:
+        mpl_fig.savefig(png, bbox_inches="tight", pad_inches=0, dpi=png_dpi)
+    _check_fonts(pdf)
+
+
 def run_figure(fig: Figure) -> Path:
     svg, pdf, png = fig.outputs
-    svg.parent.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
     mpl_fig = fig.plot(*(load_json(out) for d in fig.datasets for out in d.outputs))
     dt_plot = time.perf_counter() - t0
     t1 = time.perf_counter()
     # SVG for Typst, PDF for LaTeX, PNG as a preview; no dates, so identical inputs give identical files.
-    mpl_fig.savefig(svg, bbox_inches="tight", pad_inches=0, metadata={"Date": None})
-    mpl_fig.savefig(pdf, bbox_inches="tight", pad_inches=0, metadata={"CreationDate": None})
-    mpl_fig.savefig(png, bbox_inches="tight", pad_inches=0, dpi=200)
-    _check_fonts(pdf)
+    save_figure(mpl_fig, pdf=pdf, svg=svg, png=png)
     dt_save = time.perf_counter() - t1
     log.info("figure %s: plot %s + save(svg+pdf+png) %s -> %s",
              fig.name, _fmt_elapsed(dt_plot), _fmt_elapsed(dt_save), svg)

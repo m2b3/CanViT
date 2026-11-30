@@ -41,7 +41,7 @@ and operate software.
 - `paper/`: the NeurIPS 2026 paper. `paper/latex/` holds its sources, `paper/exports/` the figures and data
   they read, `paper/exporter/` the pipeline that writes them from evaluation results (a uv project that
   depends on `canvit-pytorch/`). `paper/AGENTS.md` holds the paper's conventions.
-- `poster/`: the NeurIPS 2026 landscape poster (`poster/build.sh` builds its Typst variants and poster-scaled
+- `poster/`: the NeurIPS 2026 landscape poster (`poster/build.sh` builds `poster/poster.typ` and poster-scaled
   figures from `paper/exporter/`, `paper/exports/`, and `paper/latex/`).
 - `baselines/`: the paper's baselines, each its own uv project and never
   published: `adaglimpse-nnx/` (AdaGlimpse's architecture in JAX/Flax NNX,

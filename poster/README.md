@@ -2,11 +2,6 @@
 
 Landscape conference poster (`136 × 88 cm`, `53.5 × 34.6 in`) for **CanViT (Canvas Vision Transformer): Toward Active-Vision Foundation Models** (arXiv:2603.22570), sized within the NeurIPS `140 × 90 cm` board limit and compatible with a 36-inch plotter roll.
 
-## Variants
-
-- `editorial_light`: borderless three-column layout on a pure white ground with inline accent section rules (`poster/variants/editorial_light.typ`).
-- `open_swiss`: three-column layout on a warm alabaster ground (`#faf9f6`) with vertical column hairlines, underlined headings, and white figure plates (`poster/variants/open_swiss.typ`).
-
 ## Building
 
 Prerequisites: `uv`, `typst`, Poppler (`pdfinfo`, `pdfimages`, `pdftoppm`), and the Inter font family.
@@ -14,15 +9,14 @@ Prerequisites: `uv`, `typst`, Poppler (`pdfinfo`, `pdfimages`, `pdftoppm`), and 
 From the repository root:
 
 ```bash
-./poster/build.sh                    # build figures and both variants
-./poster/build.sh editorial_light    # build a single variant
+./poster/build.sh
 ```
 
 Outputs are written to `poster/dist/` (gitignored):
 
-- `poster/dist/canvit_neurips2026_<variant>.pdf`: print-ready single-page PDF with embedded fonts.
-- `poster/dist/canvit_neurips2026_<variant>.png`: raster preview.
-- `poster/dist/figures/`: poster-scaled vector plots (`1A–1B`, `3B–3C`, `4A–4D`, `5A–5C`) and extracted rollout and Canvas Attention PCA images.
+- `poster/dist/canvit_neurips2026_poster.pdf`: print-ready single-page PDF with embedded fonts.
+- `poster/dist/canvit_neurips2026_poster.png`: raster preview.
+- `poster/dist/figures/`: poster-scaled vector plots (`1A–1B`, `3B–3C`, `4A–4D`, `5A–5C`), `style_meta.json`, and extracted rollout and Canvas Attention PCA images.
 
 ## Data and figure provenance
 

@@ -1,4 +1,4 @@
-// Variant: Editorial Light — borderless 3-column layout on a pure white ground.
+// CanViT NeurIPS 2026 landscape poster (136 × 88 cm, inside 140 × 90 cm).
 
 #import "/poster/theme.typ": *
 

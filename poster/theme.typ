@@ -57,21 +57,21 @@
     image("/poster/assets/logos/mcgill.svg", height: 2.48cm * scale),
     image("/poster/assets/logos/mila.svg", height: 2.38cm * scale),
     image("/poster/assets/logos/laval.svg", height: 2.86cm * scale),
-    image("/poster/assets/logos/m2b3.png", height: 2.20cm * scale),
+    image("/poster/assets/logos/m2b3.svg", height: 2.20cm * scale),
   )
 
-  // Center "2026" beneath the NeurIPS wordmark (neurips.svg viewBox 59.67 × 26.74; wordmark rel_x = 0.30..1.00).
+  // Center "2026" beneath the NeurIPS wordmark (neurips.svg 59.67 × 26.74; wordmark rel_x = 0.217..0.982).
   let nh = 3.35cm * scale
   let nw = nh * (59.671822 / 26.738739)
   let neurips-venue = box(width: nw, height: nh, {
     image("/site/assets/logos/neurips.svg", width: nw, height: nh)
     place(
       bottom + left,
-      dx: nw * 0.30,
+      dx: nw * 0.217,
       dy: -0.16cm * scale,
       box(
-        width: nw * 0.70,
-        align(center, text(size: 19.5pt * scale, weight: "bold", fill: rgb("#5b3e96"), tracking: 0.05em)[2026]),
+        width: nw * 0.765,
+        align(center, text(size: 19.5pt * scale, weight: "bold", fill: rgb("#68448B"), tracking: 0.05em)[2026]),
       ),
     )
   })
@@ -134,7 +134,7 @@
   [
     - Inspired by human vision, *active computer vision* processes scenes via sequential, localized #t-glimpse[glimpses] #box[for efficient] perception, yet lags passive models, especially on dense prediction.
     - Active vision splits into an *observer* (instantaneous vision and memory) and a *policy* (action selection). Prior work often focused on policies, yet *no policy can make up for a poor observer*.
-    - #box(text(fill: c-brand-grad, weight: "extrabold")[CanViT]) (#t-canvas[Canvas] #t-glimpse[Vision Transformer]) is a task- and policy-agnostic *Active-Vision Foundation Model (AVFM)*: #box[a general-purpose] observer pretrained without labels or reinforcement learning.
+    - #box(text(fill: c-brand-grad, weight: "extrabold")[CanViT]) (#t-canvas[Canvas] #t-glimpse[Vision Transformer]) is a task- and policy-agnostic *Active-Vision Foundation Model (AVFM)*: #box[a general-purpose] observer pretrained without labels or reinforcement learning (*Fig.~1A, 1B*).
   ]
 }
 
@@ -155,7 +155,7 @@
   set text(size: 21.8pt, fill: c-body)
   set par(leading: 0.46em)
   [
-    Asymmetric cross-attention (*Fig.~3A*) with *Scene-Relative RoPE (SR-RoPE)* omits canvas QKVO projections, scaling #box[sub-quadratically] (*Fig.~3B*) and cutting Read/Write pair cost for #{stats.rw_grid}² canvas patches from #stats.rw_full_gf to #box[#stats.rw_asym_gf GFLOPs (*Fig.~3C*).]
+    Asymmetric cross-attention (*Fig.~3A*) with *Scene-Relative RoPE (SR-RoPE)* avoids quadratic scaling (*Fig.~3B*) and omits canvas QKVO projections, cutting Read/Write pair cost for #{stats.rw_grid}² canvas patches from #stats.rw_full_gf to #box[#stats.rw_asym_gf GFLOPs (*Fig.~3C*).]
   ]
 }
 
@@ -167,6 +167,7 @@
 
 // Top row: non-recurrent single-pass teacher. Bottom row: recurrent CanViT-B student.
 #let pretraining-diagram() = {
+  let bf(x) = math.bold(math.upright(x))
   let sub-font = 18.2pt
   let node-w = (10.15cm, 12.85cm, 17.90cm)
   let nbox(title, sub, w, fill: c-snow, stroke: 1.7pt + c-rule, tfill: c-ink) = box(
@@ -193,14 +194,24 @@
 
     node((0, 0), nbox("512² px scene", "ImageNet-21k", node-w.at(0)), name: <t-in>),
     node((1, 0), nbox([Frozen DINOv3 ViT-B#text(weight: "regular")[#cite(<simeoniDINOv32026>)]], "passive teacher, single pass", node-w.at(1)), name: <t-mod>),
-    node((2, 0), nbox([$bold(Z)^* in RR^(H times W times D), bold(z)^* in RR^D$], "standardized dense and CLS targets", node-w.at(2)), name: <t-out>),
+    node((2, 0), nbox([$bf(Z)^* in RR^(H times W times D), #h(0.45em) bf(z)^* in RR^D$], "standardized dense and CLS targets", node-w.at(2)), name: <t-out>),
 
     node((0, 1), nbox("128² px glimpses", [1 F-IID + 1 R-IID, $p(s) prop 1 - s$], node-w.at(0), fill: c-glimpse-soft, stroke: 1.8pt + c-glimpse-border, tfill: c-glimpse), name: <s-in>),
     node((1, 1), nbox([#box(text(fill: c-brand-grad)[CanViT-B]) (32² #t-canvas[canvas])], "randomly initialized, no labels or RL", node-w.at(1), fill: c-snow, stroke: 1.9pt + c-ink.lighten(25%), tfill: c-ink), name: <s-mod>, outset: 2pt),
-    node((2, 1), nbox([$hat(bold(Z))_t = W_C "LN"(#text(fill: c-canvas)[$bold(C)_t$]), hat(bold(z))_t = W_h "LN"(bold(h)_t)$], [linearly decoded #t-canvas[canvas] and CLS], node-w.at(2), fill: c-snow, stroke: 1.7pt + c-rule, tfill: c-ink), name: <s-out>),
+    node((2, 1), nbox([$hat(bf(Z))_t = W_C "LN"(#text(fill: c-canvas)[$bf(C)_t$]), #h(0.35em) hat(bf(z))_t = W_h "LN"(bf(h)_t)$], [linearly decoded #t-canvas[canvas] and CLS], node-w.at(2), fill: c-snow, stroke: 1.7pt + c-rule, tfill: c-ink), name: <s-out>),
 
     edge(<t-in>, <t-mod>, "->"),
     edge(<t-mod>, <t-out>, "->"),
+    edge(
+      <t-in>,
+      <s-in>,
+      "->",
+      stroke: 2.4pt + c-glimpse,
+      label: text(size: sub-font - 1pt, weight: "bold", fill: c-glimpse)[crops],
+      label-fill: white,
+      label-sep: 0.14cm,
+      label-side: center,
+    ),
     edge(<s-in>, <s-mod>, "->", stroke: 2.4pt + c-glimpse),
     edge(<s-mod>, <s-out>, "->", stroke: 2.4pt + c-muted),
     edge(
@@ -211,7 +222,7 @@
       loop-angle: -90deg,
       mark-scale: 0.90,
       stroke: 2.4pt + c-body,
-      label: text(size: sub-font - 1pt, weight: "bold", fill: c-body)[recurrent (#text(fill: c-canvas)[$bold(C)_t$], $bold(h)_t$)],
+      label: text(size: sub-font - 1pt, weight: "bold", fill: c-body)[recurrent (#text(fill: c-canvas)[$bf(C)_t$], $bf(h)_t$)],
       label-pos: 0.18,
       label-side: right,
       label-sep: 0.28cm,
@@ -230,7 +241,7 @@
 
   v(0.42cm)
   align(center, text(size: 27.0pt, fill: c-ink)[
-    $ cal(L) = 1/T sum_(t=0)^(T-1) [ 1/(H W D) ||hat(bold(Z))_t - bold(Z)^*||_F^2 + 1/D ||hat(bold(z))_t - bold(z)^*||^2 ] $
+    $ cal(L) = 1/T sum_(t=0)^(T-1) [ 1/(H W D) ||hat(bf(Z))_t - bf(Z)^*||_F^2 + 1/D ||hat(bf(z))_t - bf(z)^*||^2 ] $
   ])
   v(0.33cm)
   {
@@ -247,8 +258,8 @@
   let ok = text(fill: c-policy, weight: "extrabold")[#sym.checkmark]
   let no = text(fill: c-canvas.lighten(8%), weight: "bold")[#sym.times]
   let na = text(fill: c-subtle)[—]
-  // Match extrabold dagger width so "%" aligns vertically across rows.
-  let dag-pad = hide(text(weight: "extrabold", super[†]))
+  // Match dagger width so "%" aligns vertically across rows.
+  let dag-pad = hide(super[†])
 
   block(width: 100%, {
     set text(size: 23.4pt, fill: c-ink)
@@ -268,14 +279,14 @@
         box(text(weight: "extrabold")[ImageNet-1k top-1]),
       ),
       table.hline(stroke: 1.2pt + c-ink),
-      [Saccader @elsayedSaccaderImprovingAccuracy2019], no, no, no, [#na#dag-pad], [#stats.saccader_in1k],
-      [AME (MAE) @AMEPardylRK0T23], ok, no, no, [#stats.ame_mae_ade#dag-pad], na,
-      [AME (SETR) @AMEPardylRK0T23], ok, no, no, [#stats.ame_setr_ade#dag-pad], na,
-      [AdaGlimpse @pardylAdaGlimpseActiveVisual2025], ok, ok, no, [#stats.adaglimpse_ade#dag-pad], [#stats.adaglimpse_in1k],
-      [AdaptiveNN @wangEmulatingHumanlikeAdaptive2025], no, no, no, [#na#dag-pad], [#stats.adaptivenn_in1k],
+      [Saccader@elsayedSaccaderImprovingAccuracy2019], no, no, no, [#na#dag-pad], [#stats.saccader_in1k],
+      [AME (MAE)@AMEPardylRK0T23], ok, no, no, [#stats.ame_mae_ade#dag-pad], na,
+      [AME (SETR)@AMEPardylRK0T23], ok, no, no, [#stats.ame_setr_ade#dag-pad], na,
+      [AdaGlimpse@pardylAdaGlimpseActiveVisual2025], ok, ok, no, [#stats.adaglimpse_ade#dag-pad], [#stats.adaglimpse_in1k],
+      [AdaptiveNN@wangEmulatingHumanlikeAdaptive2025], no, no, no, [#na#dag-pad], [#stats.adaptivenn_in1k],
       table.hline(stroke: 1.3pt + c-ink),
       [*CanViT-B (ours)*], ok, ok, ok,
-      text(fill: c-ink, weight: "extrabold")[#stats.ade_best_pct#super[†]],
+      [#text(fill: c-ink, weight: "extrabold")[#stats.ade_best_pct]#super[†]],
       [#stats.in1k_frozen_pct#super[†] / #text(fill: c-ink, weight: "extrabold")[#stats.in1k_ft_pct]],
       table.hline(stroke: 2.2pt + c-ink),
     )
@@ -302,7 +313,7 @@
   set par(leading: 0.46em)
   set list(spacing: 0.72em, indent: 0.05em, body-indent: 0.42em)
   [
-    - *Decoupled memory resolution (Fig.~5A, 5B):* On ADE20K, finer canvases boost small-object IoU even from a single 128² px glimpse, beating input-matched #box[DINOv3 ViT-B], and unlock large active gains under #pswatch("entropy_coarse_to_fine", [*EG-C2F*]).
+    - *Decoupled memory resolution (Fig.~5A, 5B):* On ADE20K, finer canvases boost small-object IoU even from a single 128² px glimpse, beating input-matched #box[DINOv3 ViT-B], and unlock large active gains under *EG-C2F*.
     - *Low-FLOP Pareto frontier (Fig.~5C):* Varying timesteps on a frozen 32² or 64² canvas outperforms passive #box[DINOv3 ViT-B] (dashed, swept over input resolution) at low FLOP budgets.
   ]
 }
@@ -314,14 +325,14 @@
     let svg = read(path).replace("<path ", "<path fill=\"" + tint + "\" ")
     image(bytes(svg), format: "svg", height: h)
   }
-  box(baseline: 0.14em, graphic)
+  box(baseline: 0.07em, graphic)
 }
 
 #let qr-tile(img, title-content, sub) = align(center, stack(
   dir: ttb,
   spacing: 0pt,
-  image(img, width: 6.35cm, height: 6.35cm),
-  v(0.24cm),
+  image(img, width: 6.00cm, height: 6.00cm),
+  v(0.36cm),
   text(size: 18.2pt, weight: "extrabold", fill: c-ink, bottom-edge: "descender", title-content),
   v(0.14cm),
   text(size: 14.6pt, fill: c-muted, sub),
@@ -329,22 +340,23 @@
 
 #let conclusion-and-qrs() = {
   let bullets = {
-    set text(size: 21.8pt, fill: c-body)
-    set par(leading: 0.46em)
-    set list(spacing: 0.78em, indent: 0.05em, body-indent: 0.42em)
+    set text(size: 21.6pt, fill: c-body)
+    set par(leading: 0.45em)
+    set list(spacing: 0.60em, indent: 0.05em, body-indent: 0.42em)
     [
       - *A general-purpose AVFM:* CanViT-B sets a new state of the art in active vision, generalizing with frozen weights across tasks, viewing policies, horizons, #box[and canvas] resolutions while enabling fast RL policy training.
-      - *Passive-to-active dense latent distillation* advances active vision without RL during pretraining; future directions include video, foveated sensors, #box[and teacher-free] self-supervised pretraining.
+      - *Passive-to-active distillation:* Reconstructing frozen teacher latents advances active vision without RL during pretraining.
+      - *Future directions:* Dynamic video scenes, foveated sensors, #box[and teacher-free self-supervised] pretraining.
     ]
   }
 
-  // Matches site/index.html and site/css/page.css icon styling.
-  let paper-title = [#qr-icon("/site/assets/logos/arxiv.svg", h: 0.54cm, tint: "#ef3b3b")#h(0.16cm)Paper]
+  // arXiv brand red (#b31b1b) for white paper background; full-color Hugging Face mark from site/assets.
+  let paper-title = [#qr-icon("/site/assets/logos/arxiv.svg", h: 0.54cm, tint: "#b31b1b")#h(0.16cm)Paper]
   let code-title = [#qr-icon("/site/assets/logos/github.svg", h: 0.54cm)#h(0.13cm)Code & #qr-icon("/site/assets/logos/huggingface-color.svg", h: 0.58cm)#h(0.13cm)Weights]
 
   grid(
     columns: (1fr, auto, auto),
-    column-gutter: (0.85cm, 0.80cm),
+    column-gutter: (0.85cm, 0.95cm),
     align: (left + horizon, center + top, center + top),
     bullets,
     qr-tile("/site/assets/qr/paper.svg", paper-title, meta.arxiv_id),
@@ -353,16 +365,16 @@
 }
 
 // Footer aligned to the 3-column grid: Funding (Col 1) | Refs 1–4 (Col 2) | Refs 5–8 (Col 3).
-#let poster-footer() = block(width: 100%, height: 4.15cm, {
+#let poster-footer() = block(width: 100%, height: auto, {
   rect(width: 100%, height: 2.5pt, fill: c-brand-grad)
-  v(0.28cm)
+  v(0.26cm)
   grid(
     columns: (poster-col-w, 1fr),
     column-gutter: poster-gutter,
     align: top,
     stack(
       dir: ttb,
-      spacing: 0.28cm,
+      spacing: 0.24cm,
       grid(
         columns: (auto, 1fr, auto, 1fr, auto, 1fr, auto, 1fr, auto, 1fr, auto, 1fr, auto),
         align: center + horizon,

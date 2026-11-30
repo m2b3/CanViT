@@ -1,18 +1,23 @@
 // Data bindings for the NeurIPS 2026 CanViT poster.
-// Quantitative claims read from /paper/latex/data_macros.json and /paper/exports/*.json;
-// policy colors read from /poster/dist/figures/style_meta.json (generated from paper/exporter).
+// Quantitative claims and policy colors read from /paper/latex/data_macros.json
+// and /paper/exports/*.json.
 
 #let _macros = json("/paper/latex/data_macros.json")
 #let _ade = json("/paper/exports/ade20k_seg.json")
 #let _rl = json("/paper/exports/learned_policies.json")
-#let _style_meta = json("/poster/dist/figures/style_meta.json")
+#let _pstyles = json("/paper/exports/policy_styles.json")
 
 #let _baseline_ade(name, glimpses) = {
   let b = _ade.baselines.find(x => x.name == name and x.num_glimpses == glimpses)
   str(b.miou_pct) + "%"
 }
 
-#let policy_colors = _style_meta.policy_colors
+#let policy_colors = {
+  let out = (:)
+  for (k, v) in _pstyles.policies { out.insert(k, v.color) }
+  for (k, v) in _pstyles.learned { out.insert(k, v.color) }
+  out
+}
 
 #let meta = (
   subtitle: "Toward Active-Vision Foundation Models",

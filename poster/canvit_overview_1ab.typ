@@ -6,7 +6,7 @@
 #import "/paper/exporter/diagrams/canvit_overview_content.typ": canvit-overview-diagram
 
 #let _dir = "/poster/dist/figures/canvit_overview/"
-#let _coords = json("/poster/dist/figures/style_meta.json").overview_coords
+#let _coords = json(_dir + "coords.json")
 
 #canvit-overview-diagram(
   scene-path: _dir + "scene.png",

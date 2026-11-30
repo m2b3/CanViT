@@ -30,7 +30,7 @@
     canvas-out: img-dir + "/canvas_after_write.png",
   )
 
-  // Large poster-scale boxes and typography sized cleanly inside the 43.2 cm column.
+  // Large poster-scale boxes and typography sized cleanly inside the 43.0 cm column.
   let sz = (
     tok: 3.05cm,
     prefix-h: 0.90cm,

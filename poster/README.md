@@ -16,14 +16,14 @@ Outputs are written to `poster/dist/` (gitignored):
 
 - `poster/dist/canvit_neurips2026_poster.pdf`: print-ready single-page PDF with embedded fonts.
 - `poster/dist/canvit_neurips2026_poster.png`: raster preview.
-- `poster/dist/figures/`: poster-scaled vector plots (`1A–1B`, `3B–3C`, `4A–4D`, `5A–5C`), `style_meta.json`, and extracted rollout and Canvas Attention PCA images.
+- `poster/dist/figures/`: poster-scaled vector plots (`1A–1B`, `3B–3C`, `4A–4D`, `5A–5C`), extracted rollout and Canvas Attention PCA images, and `canvit_overview/coords.json`.
 
 ## Data and figure provenance
 
-Every reported number and plot reads from the paper pipeline rather than hand-copied values:
+CanViT results, compute budgets, policy colors, and plots read from the paper pipeline (with published ImageNet-1k baseline numbers from cited papers kept alongside Table 1 bindings in `poster/data.typ`):
 
-- `poster/data.typ` reads benchmark statistics, training budgets, and hardware metadata from `paper/latex/data_macros.json` and `paper/exports/*.json`, and policy colors from `poster/dist/figures/style_meta.json`.
-- `poster/make_figures.py` imports drawing primitives and policy styles from `paper/exporter` (`canvit_paper_exporter`) to render poster-scaled figures (`3B–3C`, `4A–4D`, `5A–5C`) at a uniform `2.50×` print scale and export `style_meta.json` without altering `paper/exports/`.
+- `poster/data.typ` reads benchmark statistics, training budgets, hardware metadata, and policy colors from `paper/latex/data_macros.json` and `paper/exports/*.json`.
+- `poster/make_figures.py` imports drawing primitives from `paper/exporter` (`canvit_paper_exporter`) to render poster-scaled figures (`3B–3C`, `4A–4D`, `5A–5C`) at a uniform `2.50×` print scale without altering `paper/exports/`.
 - `poster/canvit_overview_1ab.typ` renders Figure `1A–1B` natively in Typst by reusing `paper/exporter/diagrams/canvit_overview_content.typ` with the lossless rollout images extracted from `paper/exports/canvit_overview.pdf`.
 - `poster/canvas_attention_panelA.typ` renders the Canvas Attention Read-Write diagram (`3A`) natively in Typst at column width using PCA PNGs extracted from `paper/exports/canvas_attention_combined.pdf`.
 - `arch_overview.pdf` (`2`) is embedded directly from `paper/exports/`; citations read from `paper/latex/references.bib` via `poster/compact_biblio_style.csl`; the NeurIPS logo, badge icons, and QR codes read from `site/assets/`.

@@ -5,8 +5,8 @@ PlotStyle so placing each PDF at column width on the 136 × 88 cm poster scales
 all axis labels, ticks, legends, titles, and panel labels (1A–5C) uniformly.
 
 Also extracts embedded PNGs from `canvit_overview.pdf` and
-`canvas_attention_combined.pdf` and writes `style_meta.json` (policy colors and
-overview coordinates) so Typst reads them from one authoritative place.
+`canvas_attention_combined.pdf` and writes `canvit_overview/coords.json`
+for `canvit_overview_1ab.typ`.
 
 Run from the repository root:
     uv run --project paper/exporter python poster/make_figures.py
@@ -30,8 +30,6 @@ from canvit_paper_exporter.core import load_json, save_figure
 from canvit_paper_exporter.flops import canvas_attn_rhs
 from canvit_paper_exporter.paths import export_json
 from canvit_paper_exporter.style import (
-    LEARNED_POLICY_STYLES,
-    POLICY_STYLES,
     PlotStyle,
     three_panel_figure,
     two_by_two_figure,
@@ -124,29 +122,15 @@ def _extract_pdf_pngs(
     return dst_dir
 
 
-def write_style_meta(out_dir: Path) -> Path:
-    """Export policy colors and overview coordinates for Typst templates."""
-    policy_colors = {
-        **{k: v["color"] for k, v in POLICY_STYLES.items()},
-        **{k: v["color"] for k, v in LEARNED_POLICY_STYLES.items()},
-    }
-    meta = {
-        "policy_colors": policy_colors,
-        "overview_coords": list(_OVERVIEW_COORDS),
-    }
-    path = out_dir / "style_meta.json"
-    path.write_text(json.dumps(meta, indent=2) + "\n")
-    return path
-
-
 def build_canvit_overview_1ab(out_dir: Path) -> Path:
     """Compile Figure 1 (1A, 1B) via Typst reusing canvit_overview_content.typ."""
-    _extract_pdf_pngs(
+    overview_dir = _extract_pdf_pngs(
         REPO_ROOT / "paper" / "exports" / "canvit_overview.pdf",
         out_dir / "canvit_overview",
         _OVERVIEW_IMG_NAMES,
         drop_grayscale=True,
     )
+    (overview_dir / "coords.json").write_text(json.dumps(list(_OVERVIEW_COORDS), indent=2) + "\n")
     pdf = out_dir / "canvit_overview_1ab.pdf"
     subprocess.run(
         [
@@ -231,8 +215,6 @@ def main() -> None:
     for chatty in ("fontTools", "httpx"):
         logging.getLogger(chatty).setLevel(logging.WARNING)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    meta_path = write_style_meta(OUT_DIR)
-    log.info("wrote %s", meta_path.relative_to(REPO_ROOT))
     pca_dir = _extract_pdf_pngs(
         REPO_ROOT / "paper" / "exports" / "canvas_attention_combined.pdf",
         OUT_DIR / "canvas_attn",

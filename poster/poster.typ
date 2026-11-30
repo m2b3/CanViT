@@ -64,13 +64,13 @@
       }),
     ),
 
-    // Column 3: Results (4A–4D) -> Effects of Canvas Resolution (5A–5C) -> Conclusion
+    // Column 3: Main Results (4A–4D) -> Effects of Canvas Resolution (5A–5C) -> Conclusion
     grid(
       columns: (1fr,),
       rows: (auto, auto, 1fr),
       row-gutter: 1.38cm,
 
-      sec("Results", gap-after: 0.46cm, {
+      sec("Main Results", gap-after: 0.46cm, {
         image("/poster/dist/figures/main_results_2x2.pdf", width: 100%)
         v(0.38cm)
         results-takeaways()

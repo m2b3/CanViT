@@ -5,7 +5,7 @@
 
 #let canvas-attention-panelA(
   img-dir: "/poster/dist/figures/canvas_attn",
-  x-span: 31.1cm,
+  x-span: 34.0cm,
   y-step: 2.06cm,
 ) = {
   let C = (
@@ -139,11 +139,24 @@
       prefixnode((X.c, Y.tok-in + off.prefix-dy-in), <ci-prefix>),
       imgnode((X.c, Y.tok-in), <ci>, imgs.canvas-in),
 
-      // STREAM LABELS (large single-line labels filling the open top/bottom corridors)
-      node((0.265, Y.tok-out + off.prefix-dy-out / 4), text(size: sz.fg, weight: "extrabold", fill: C.glimpse, "Updated glimpse")),
-      node((0.745, Y.tok-out + off.prefix-dy-out / 4), text(size: sz.fg, weight: "extrabold", fill: C.canvas, "Updated canvas")),
-      node((0.20, Y.tok-in + off.prefix-dy-in / 5), text(size: sz.fg, weight: "extrabold", fill: C.glimpse, "Glimpse")),
-      node((0.81, Y.tok-in + off.prefix-dy-in / 5), text(size: sz.fg, weight: "extrabold", fill: C.canvas, "Canvas")),
+      // STREAM LABELS (left-aligned beside glimpse tokens, right-aligned beside canvas tokens)
+      ..{
+        let label-dx = 0.068
+        let lbl(side, fill, body) = box(
+          width: 0pt,
+          height: 0pt,
+          place(side + horizon, box(width: 9cm, align(side, {
+            set par(leading: 0.36em)
+            text(size: sz.fg, weight: "extrabold", fill: fill, body)
+          }))),
+        )
+        (
+          node((X.g + label-dx, Y.tok-out + off.prefix-dy-out / 4), lbl(left, C.glimpse)[Updated\ glimpse]),
+          node((X.c - label-dx, Y.tok-out + off.prefix-dy-out / 4), lbl(right, C.canvas)[Updated\ canvas]),
+          node((X.g + label-dx, Y.tok-in + off.prefix-dy-in / 5), lbl(left, C.glimpse)[Glimpse]),
+          node((X.c - label-dx, Y.tok-in + off.prefix-dy-in / 5), lbl(right, C.canvas)[Canvas]),
+        )
+      },
 
       // READ
       node((X.ln-g, ry.r), ln(), name: <lng-r>),

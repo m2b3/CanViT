@@ -318,12 +318,36 @@
   ]
 }
 
-#let qr-icon(path, h: 0.56cm, tint: none) = {
-  let graphic = if tint == none {
-    image(path, height: h)
+#let qr-icon(path, h: 0.56cm, tint: none, soft-shadow: false) = {
+  let graphic = if not soft-shadow {
+    if tint == none {
+      image(path, height: h)
+    } else {
+      let svg = read(path).replace("<path ", "<path fill=\"" + tint + "\" ")
+      image(bytes(svg), format: "svg", height: h)
+    }
   } else {
-    let svg = read(path).replace("<path ", "<path fill=\"" + tint + "\" ")
-    image(bytes(svg), format: "svg", height: h)
+    // Pure-vector ambient drop shadow expanding the 24×24 viewBox symmetrically.
+    let pad = 2.2
+    let vb = 24 + 2 * pad
+    let path-tag = read(path).find(regex("<path [^>]+/>"))
+    let shadow-layer(dx, dy, op, sw) = (
+      "<g transform=\"translate(" + str(dx) + "," + str(dy) + ")\" opacity=\"" + str(op) + "\">"
+      + path-tag.replace("<path ", "<path fill=\"#0f172a\" stroke=\"#0f172a\" stroke-width=\"" + str(sw) + "\" stroke-linejoin=\"round\" ")
+      + "</g>"
+    )
+    let fg = path-tag.replace("<path ", "<path fill=\"" + tint + "\" stroke=\"" + tint + "\" stroke-width=\"0.24\" stroke-linejoin=\"round\" ")
+    let svg = (
+      "<svg role=\"img\" viewBox=\"-" + str(pad) + " -" + str(pad) + " " + str(vb) + " " + str(vb) + "\" xmlns=\"http://www.w3.org/2000/svg\">"
+      + shadow-layer(0.35, 0.55, 0.06, 1.6)
+      + shadow-layer(0.25, 0.40, 0.09, 0.9)
+      + shadow-layer(0.15, 0.25, 0.11, 0.35)
+      + fg
+      + "</svg>"
+    )
+    let full-h = h * (vb / 24)
+    let pad-len = h * (pad / 24)
+    box(width: h, height: h, place(top + left, dx: -pad-len, dy: -pad-len, image(bytes(svg), format: "svg", height: full-h)))
   }
   box(baseline: 0.07em, graphic)
 }
@@ -350,8 +374,8 @@
     ]
   }
 
-  // arXiv brand red (#b31b1b) for white paper background; full-color Hugging Face mark from site/assets.
-  let paper-title = [#qr-icon("/site/assets/logos/arxiv.svg", h: 0.54cm, tint: "#b31b1b")#h(0.16cm)Paper]
+  // arXiv brand red (#b31b1b) with subtle pure-vector shadow for white-paper contrast.
+  let paper-title = [#qr-icon("/site/assets/logos/arxiv.svg", h: 0.58cm, tint: "#b31b1b", soft-shadow: true)#h(0.14cm)Paper]
   let code-title = [#qr-icon("/site/assets/logos/github.svg", h: 0.54cm)#h(0.13cm)Code & #qr-icon("/site/assets/logos/huggingface-color.svg", h: 0.58cm)#h(0.13cm)Weights]
 
   grid(

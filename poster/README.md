@@ -15,7 +15,8 @@ From the repository root:
 Outputs are written to `poster/dist/` (gitignored):
 
 - `poster/dist/canvit_neurips2026_poster.pdf`: print-ready single-page PDF with embedded fonts.
-- `poster/dist/canvit_neurips2026_poster.png`: raster preview.
+- `poster/dist/canvit_neurips2026_poster.png`: raster preview and NeurIPS web upload PNG (`4451 × 2880`, within the `5120 × 2880` / `10 MB` limit).
+- `poster/dist/canvit_neurips2026_thumb.png`: NeurIPS web thumbnail (`320 × 256`) rendered from `site/assets/logos/canvit-wordmark.svg`.
 - `poster/dist/figures/`: poster-scaled vector plots (`1A–1B`, `3B–3C`, `4A–4D`, `5A–5C`), extracted rollout and Canvas Attention PCA images, and `canvit_overview/coords.json`.
 
 ## Data and figure provenance
